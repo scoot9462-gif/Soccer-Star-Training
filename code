@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soccer Rank Trainer</title>
+
+<style>
+  body {
+    font-family: system-ui, sans-serif;
+    background: #0f172a;
+    color: #e5e7eb;
+    padding: 15px;
+    max-width: 500px;
+    margin: auto;
+  }
+  h1 { text-align: center; color: #38bdf8; }
+  .box {
+    background: #1e293b;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+  }
+  button {
+    width: 100%;
+    padding: 12px;
+    margin: 6px 0;
+    font-size: 16px;
+    background: #22c55e;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+  }
+  button.secondary { background: #38bdf8; }
+  button.danger { background: #ef4444; }
+  label { display: block; margin: 5px 0; }
+</style>
+</head>
+
+<body>
+
+<h1>⚽ Rank A–Z Trainer</h1>
+
+<div class="box">
+  <p><strong>Rank:</strong> <span id="rank"></span></p>
+  <p><strong>TP:</strong> <span id="tp"></span> / <span id="tpNeeded"></span></p>
+  <p><strong>🔥 Daily Streak:</strong> <span id="streak"></span></p>
+</div>
+
+<div class="box">
+  <h3>🏋️ Skill Challenges</h3>
+  <button onclick="completeChallenge(1)">10 Juggles (+1 TP)</button>
+  <button onclick="completeChallenge(2)">20 Juggles (+2 TP)</button>
+  <button onclick="completeChallenge(2)">30 Wall Passes (+2 TP)</button>
+  <button onclick="completeChallenge(3)">Dribble → Shoot (+3 TP)</button>
+</div>
+
+<div class="box">
+  <h3>⬆️ Promotion Challenge</h3>
+  <label><input type="checkbox" class="promo"> Ball mastery challenge</label>
+  <label><input type="checkbox" class="promo"> Passing challenge</label>
+  <label><input type="checkbox" class="promo"> Shooting challenge</label>
+  <button class="secondary" onclick="attemptPromotion()">Attempt Promotion</button>
+</div>
+
+<div class="box">
+  <h3>📊 Stats</h3>
+  <p>Total TP Earned: <span id="totalTP"></span></p>
+  <p>Total Challenges Completed: <span id="challenges"></span></p>
+  <p>Ranks Gained This Year: <span id="ranksGained"></span></p>
+</div>
+
+<button class="danger" onclick="resetYear()">🔁 Year Reset</button>
+
+<script>
+const ranks = "ZYXWVUTSRQPONMLKJIHGFEDCBA".split("");
+
+let data = JSON.parse(localStorage.getItem("soccerGame")) || {
+  rankIndex: 0,
+  tp: 0,
+  totalTP: 0,
+  challenges: 0,
+  ranksGained: 0,
+  streak: 0,
+  lastDate: ""
+};
+
+function tpRequirement() {
+  if (data.rankIndex < 7) return 6;
+  if (data.rankIndex < 14) return 8;
+  if (data.rankIndex < 20) return 10;
+  return 12;
+}
+
+function today() {
+  return new Date().toDateString();
+}
+
+function updateStreak() {
+  if (data.lastDate !== today()) {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (data.lastDate === yesterday.toDateString()) {
+      data.streak++;
+    } else {
+      data.streak = 1;
+    }
+    data.lastDate = today();
+  }
+}
+
+function completeChallenge(tp) {
+  updateStreak();
+  data.tp += tp;
+  data.totalTP += tp;
+  data.challenges++;
+  if (data.tp > tpRequirement()) data.tp = tpRequirement();
+  save();
+}
+
+function attemptPromotion() {
+  const checks = document.querySelectorAll(".promo");
+  const completed = [...checks].every(c => c.checked);
+
+  if (!completed) {
+    alert("Complete all promotion challenges.");
+    return;
+  }
+
+  if (data.tp >= tpRequirement()) {
+    if (data.rankIndex < ranks.length - 1) {
+      data.rankIndex++;
+      data.tp = 0;
+      data.ranksGained++;
+      checks.forEach(c => c.checked = false);
+      alert("Rank Up! You are now Rank " + ranks[data.rankIndex]);
+    } else {
+      alert("🏆 You reached Rank A!");
+    }
+  } else {
+    alert("Not enough TP.");
+  }
+  save();
+}
+
+function resetYear() {
+  if (confirm("Reset rank to Z for a new year?")) {
+    data.rankIndex = 0;
+    data.tp = 0;
+    data.ranksGained = 0;
+    data.streak = 0;
+    save();
+  }
+}
+
+function save() {
+  localStorage.setItem("soccerGame", JSON.stringify(data));
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById("rank").innerText = ranks[data.rankIndex];
+  document.getElementById("tp").innerText = data.tp;
+  document.getElementById("tpNeeded").innerText = tpRequirement();
+  document.getElementById("streak").innerText = data.streak;
+  document.getElementById("totalTP").innerText = data.totalTP;
+  document.getElementById("challenges").innerText = data.challenges;
+  document.getElementById("ranksGained").innerText = data.ranksGained;
+}
+
+updateUI();
+</script>
+
+</body>
+</html>
